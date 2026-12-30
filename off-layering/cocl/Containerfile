@@ -1,4 +1,7 @@
 ARG FROM
+ARG TRUSTEE_ATTESTER_IMAGE=quay.io/uril/trustee-attester:c10s
+
+FROM ${TRUSTEE_ATTESTER_IMAGE} AS trustee-attester
 FROM ${FROM}
 
 ARG VERSION
@@ -12,6 +15,7 @@ ARG COMPONENT=overridden
 ARG CPE_NAME=overridden
 
 COPY off-layering/cocl/usr /usr
+COPY --from=trustee-attester /usr/local/bin/trustee-attester /usr/bin/trustee-attester
 # TODO: replace this by RHEL repos once the binaries are packaged in brew
 COPY off-layering/cocl/c10s.repo /etc/yum.repos.d/
 
@@ -27,8 +31,7 @@ cat /usr/lib/os-release
 
 # We pull the RPMs from CentOS Stream repos until we have them built in brew
 dnf install --assumeyes --disablerepo=* --enablerepo=c10s-* \
-    clevis-pin-trustee \
-    trustee-guest-components && \
+    clevis-pin-trustee && \
 dnf clean all && \
 rm -rf /var/lib/dnf /var/cache/* /var/log/dnf*.log /etc/yum.repos.d/c10s.repo
 
